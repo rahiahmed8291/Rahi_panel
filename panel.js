@@ -10,8 +10,8 @@ const ENV_FILE = path.join(__dirname, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const TOKEN = process.env.BOT_TOKEN;
-const OWNER = '9269541014';
-const OWNER_LINK = 'https://t.me/ApXeminibot';
+const OWNER = '7017159368';
+const OWNER_LINK = 'https://t.me/Rahi_106';
 const PANEL_URL = process.env.PANEL_URL || '';
 const PORT = Number(process.env.PANEL_PORT || 3000);
 const DATA = process.env.DATA_DIR || '/root/panel-data';
@@ -19,7 +19,7 @@ const MAX_USERS = 8, MAX_RUNNING = 5, MAX_RAM_MB = 400, MAX_UPLOAD = 20 * 1024 *
 const PLAN_DAYS = Number(process.env.PLAN_DAYS || 30), PLAN_GB = 2;
 const VERSIONS = ['24', '23', '22', '20'];
 const MAX_PANELS = 2; // panels per Telegram user
-const CHANNEL = '-1005688435332', CHANNEL_LINK = 'https://t.me/nolovepanelbot12'; // new panels are announced here
+const CHANNEL = '-1004363368495', CHANNEL_LINK = 'https://t.me/Rahibotcummuntiy'; // new panels are announced here
 // size in GB -> price in points
 const PLANS = { 1: 100, 2: 200, 3: 400, 4: 600, 5: 800, 6: 1000, 7: 1200, 8: 1400, 9: 1600, 10: 1800 };
 const gbOf = (name) => users[name]?.gb || PLAN_GB;
