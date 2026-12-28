@@ -11,6 +11,7 @@ if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const TOKEN = process.env.BOT_TOKEN;
 const OWNER = '7017159368';
+const DEV = '—͞𝐑ꫝ֟፝ʜɪㅤᏴꫝ֟፝ʙ𝚈';
 const OWNER_LINK = 'https://t.me/Rahi_106';
 const PANEL_URL = process.env.PANEL_URL || '';
 const PORT = Number(process.env.PANEL_PORT || 3000);
@@ -24,7 +25,7 @@ const CHANNEL = '-1004363368495', CHANNEL_LINK = 'https://t.me/Rahibotcummuntiy'
 const PLANS = { 1: 100, 2: 200, 3: 400, 4: 600, 5: 800, 6: 1000, 7: 1200, 8: 1400, 9: 1600, 10: 1800 };
 const gbOf = (name) => users[name]?.gb || PLAN_GB;
 
-if (process.getuid() !== 0) { console.error('root দিয়ে চালান'); process.exit(1); }
+if (process.getuid() !== 0) { console.error('Run as root'); process.exit(1); }
 
 // ---------- storage ----------
 fs.mkdirSync(path.join(DATA, 'homes'), { recursive: true });
@@ -53,7 +54,7 @@ function nodeBin(v) {
   if (process.versions.node.split('.')[0] === v) return path.dirname(process.execPath);
   const root = '/usr/local/n/versions/node';
   const found = fs.existsSync(root) && fs.readdirSync(root).find((d) => d.startsWith(v + '.'));
-  if (!found) throw new Error(`Node ${v} ইনস্টল নেই, সার্ভারে bash setup.sh চালান`);
+  if (!found) throw new Error(`Node ${v} is not installed, run bash setup.sh on the server`);
   return path.join(root, found, 'bin');
 }
 
@@ -80,17 +81,17 @@ function asUser(name, cmd, args, input) {
     c.stderr.on('data', (d) => { if (err.length < 2000) err += d; });
     c.on('error', reject);
     c.stdin.on('error', () => {});
-    c.on('close', (code) => code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(err || 'ব্যর্থ')));
+    c.on('close', (code) => code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(err || 'Failed')));
     c.stdin.end(input);
   });
 }
 const safePath = (f) => {
   const parts = String(f).split('/').filter((x) => x && x !== '.');
-  if (!parts.length || String(f).length > 300 || parts.some((x) => x === '..' || /[\x00-\x1f]/.test(x))) throw new Error('ফাইলের নাম ঠিক নেই');
+  if (!parts.length || String(f).length > 300 || parts.some((x) => x === '..' || /[\x00-\x1f]/.test(x))) throw new Error('Invalid file name');
   return './' + parts.join('/');
 };
 const usedMB = async (name) => parseInt(await asUser(name, 'du', ['-sm', '.']), 10);
-const checkQuota = async (name) => { if (await usedMB(name) >= gbOf(name) * 1024) throw new Error(`${gbOf(name)}GB জায়গা ভরে গেছে`); };
+const checkQuota = async (name) => { if (await usedMB(name) >= gbOf(name) * 1024) throw new Error(`${gbOf(name)}GB storage is full`); };
 async function unzip(name, file) {
   await checkQuota(name);
   const dir = file.slice(0, file.lastIndexOf('/')) || '.';
@@ -98,7 +99,7 @@ async function unzip(name, file) {
   await asUser(name, 'sh', ['-c', 't=$(mktemp -d ./.unzip.XXXXXX) && prlimit --fsize=104857600 -- unzip -qq -o "$1" -d "$t" || { rm -rf "$t"; exit 1; }; s="$t"; set -- "$t" "$2"; if [ "$(ls -A "$t" | wc -l)" = 1 ]; then one="$t/$(ls -A "$t")"; [ -d "$one" ] && s="$one"; fi; cp -a "$s/." "$2/"; rm -rf "$1"', 'sh', file, dir]);
 }
 function launch(name, main) {
-  if (expired(name)) throw new Error('মেয়াদ শেষ');
+  if (expired(name)) throw new Error('Expired');
   let pkg = false, entry = main;
   const dir = home(name);
   if (fs.existsSync(path.join(dir, 'package.json'))) {
@@ -135,8 +136,8 @@ function stop(name) {
   delete procs[name];
 }
 function start(name, cmd, args) {
-  if (procs[name]) throw new Error('আগে Stop করুন');
-  if (running() >= MAX_RUNNING) throw new Error('সার্ভার ভর্তি, পরে চেষ্টা করুন');
+  if (procs[name]) throw new Error('Press Stop first');
+  if (running() >= MAX_RUNNING) throw new Error('Server is full, try again later');
   const { uid } = users[name];
   const bin = nodeBin(users[name].node);
   logs[name] = `[Node ${users[name].node}]\n`;
@@ -150,7 +151,7 @@ function start(name, cmd, args) {
   child.stderr.on('data', (d) => addLog(name, d));
   const done = (msg) => { addLog(name, msg); if (procs[name]?.child === child) stop(name); };
   child.on('error', (e) => done('\n' + e.message));
-  child.on('exit', (code) => done(`\n[বন্ধ হয়েছে, code ${code}]\n`));
+  child.on('exit', (code) => done(`\n[Stopped, code ${code}]\n`));
 }
 setInterval(() => {
   for (const name of Object.keys(procs)) {
@@ -159,8 +160,8 @@ setInterval(() => {
     // Linux counts 100 ticks a second, so ticks per second is percent of one core
     if (r.last) r.cpu = Math.max(0, Math.round((ticks - r.ticks) * 1000 / (now - r.last)));
     Object.assign(r, { ticks, last: now, mem: Math.round(mb) });
-    if (expired(name)) { stop(name); addLog(name, '\n[মেয়াদ শেষ]\n'); }
-    else if (mb > MAX_RAM_MB) { stop(name); addLog(name, `\n[RAM সীমা ${MAX_RAM_MB}MB পার হওয়ায় বন্ধ]\n`); }
+    if (expired(name)) { stop(name); addLog(name, '\n[Expired]\n'); }
+    else if (mb > MAX_RAM_MB) { stop(name); addLog(name, `\n[Stopped: RAM limit ${MAX_RAM_MB}MB exceeded]\n`); }
   }
 }, 3000);
 
@@ -168,7 +169,7 @@ setInterval(() => {
 const sessions = new Map();
 const fails = new Map();
 const PAGE = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Bot Panel</title><style>
+<title>RAHI PANEL</title><link rel=icon href=/logo.jpg><style>
 :root{color-scheme:dark;--r:#fa4244;--c:#151110}*{box-sizing:border-box}[hidden]{display:none!important}
 body{font-family:system-ui,sans-serif;background:#000;color:#fff;margin:0;padding:12px 12px 100px}
 input,button,select,textarea{font:inherit;color:#fff;background:var(--c);border:1px solid #3a2424;border-radius:14px;padding:11px;margin:3px 0}
@@ -188,10 +189,25 @@ h2{margin:0 0 12px;font-weight:900;color:#fff}#files div{align-items:center;colo
 #login{max-width:420px;margin:0 auto;padding:18vh 20px 0;text-align:center}#login h1{font-size:30px;margin:0 0 36px}
 #login label{display:block;text-align:left;color:#777;font-size:14px;margin-bottom:22px}#login input{display:block;width:100%;background:#fff;color:#000;border:3px solid #ccd3da;border-radius:6px;margin-top:6px;font-size:18px}
 #login button{width:100%;background:#3b82f6;color:#fff;border:0;border-radius:40px;padding:19px}#login a,#login footer{display:block;color:#777;text-decoration:none;margin-top:26px;font-size:14px}
+
+:root{--r:#c026ff;--c:#160d22}
+body{background:radial-gradient(120% 60% at 50% 0,#35085c,#000 70%) fixed #000;min-height:100vh}
+.hero{width:min(260px,70vw);border-radius:50%;box-shadow:0 0 40px #c026ff99,0 14px 24px #000}
+.mini{width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-right:10px;box-shadow:0 0 14px #c026ff}
+h1,h2{font-weight:900;font-style:italic;letter-spacing:2px;text-shadow:0 1px 0 #d9d9e3,0 2px 0 #a21caf,0 3px 0 #86198f,0 4px 0 #701a75,0 5px 0 #4a044e,0 10px 18px #c026ff}
+#login{padding-top:4vh}#login h1{margin:14px 0 24px}
+button,.ctl button,.wide,.red,#bar button,#login button,#menu button{border:1px solid #d86bff55;background-color:#2b1045;color:#f0c4ff;background-image:linear-gradient(#ffffff30,#0000 55%);box-shadow:inset 0 1px 0 #ffffff50,0 6px 0 #3b0764,0 10px 18px #000c;margin-bottom:10px;cursor:pointer}
+.red,#bar button,#menu button.on,#login button{background-color:#a21caf;color:#fff}
+button:active,.ctl button:active,#login button:active,#menu button:active{transform:translateY(5px);box-shadow:inset 0 2px 8px #0009,0 1px 0 #3b0764}
+.card,#files>div,#sheet,#menu{background:linear-gradient(145deg,#2a1540,#0f0818);border:1px solid #d86bff33;box-shadow:inset 0 1px 0 #ffffff22,0 6px 0 #05020a,0 12px 20px #000a}
+#files>div{margin:0 0 12px}#files button{border:0;box-shadow:none;background:none;margin:0}.grid{gap:16px 12px}
+input,select,textarea,pre{border-color:#4c1d70;box-shadow:inset 0 4px 10px #000c}
+nav button{margin:0}.dev{color:#c9a3e0;text-align:center;font-size:13px;margin-top:24px}
+button:focus-visible,input:focus-visible{outline:2px solid #e879f9;outline-offset:2px}
 </style>
-<div id=login><h1>Login to Continue</h1><label>USERNAME<input id=u autocapitalize=none autocomplete=username></label><label>PASSWORD<input id=p type=password autocomplete=current-password onkeydown="if(event.key=='Enter')login()"></label><button onclick=login()>Login</button><a href="https://t.me/ApXeminibot" target=_blank rel=noopener>FORGOT PASSWORD?</a><footer>NOLOVE Panel</footer></div>
+<div id=login><img class=hero src=/logo.jpg alt="Rahi Panel logo"><h1>RAHI PANEL</h1><label>USERNAME<input id=u autocapitalize=none autocomplete=username></label><label>PASSWORD<input id=p type=password autocomplete=current-password onkeydown="if(event.key=='Enter')login()"></label><button onclick=login()>Login</button><a href="${OWNER_LINK}" target=_blank rel=noopener>FORGOT PASSWORD?</a><footer>Developer: ${DEV}</footer></div>
 <div id=app hidden>
-<h2>NOLOVE <small id=dot></small></h2><div id=menu hidden></div><div id=sheet hidden></div>
+<h2><img class=mini src=/logo.jpg alt="">RAHI PANEL <small id=dot></small></h2><div id=menu hidden></div><div id=sheet hidden></div>
 <section id=Terminal><div class=ctl><button style="background:#4a1214" onclick=run()>▶</button><button style="background:#e6b10f" onclick=restart()>⟳</button><button style="background:var(--r)" onclick="act('/stop')">■</button></div>
 <pre id=log></pre><input id=cmd placeholder="» Type a command..." onkeydown="if(event.key=='Enter')send()">
 <div class=grid id=stats></div></section>
@@ -202,6 +218,7 @@ h2{margin:0 0 12px;font-weight:900;color:#fff}#files div{align-items:center;colo
 <section id=Edit hidden><p id=fn></p><textarea id=ed spellcheck=false></textarea><div class=ctl><button class=red onclick=saveF()>Save</button><button class=red onclick="go('Files')">Back</button></div></section>
 <section id=Startup hidden><p>Node.js version</p><select id=ver onchange=setVer()><option>24<option>23<option>22<option>20</select><p>Main file</p><input id=main placeholder=index.js></section>
 <section id=Account hidden><div class=grid id=acc></div></section>
+<footer class=dev>Developer: ${DEV}</footer>
 <nav><button onclick="go('Terminal')">⌂</button><button onclick="go('Account')">👤</button><button onclick="$('menu').hidden=!$('menu').hidden">☰</button></nav></div>
 <script>
 const $=id=>document.getElementById(id);const sel=new Set();let last='',cwd='',all=[];
@@ -256,7 +273,7 @@ setInterval(()=>{if(!$('app').hidden)show()},3000);show();
 
 const body = (req) => new Promise((res, rej) => {
   const parts = []; let n = 0;
-  req.on('data', (d) => { n += d.length; if (n > MAX_UPLOAD) { rej(new Error('ফাইল 20MB-এর বেশি')); req.destroy(); } else parts.push(d); });
+  req.on('data', (d) => { n += d.length; if (n > MAX_UPLOAD) { rej(new Error('File is larger than 20MB')); req.destroy(); } else parts.push(d); });
   req.on('end', () => res(Buffer.concat(parts)));
   req.on('error', rej);
 });
@@ -268,17 +285,18 @@ http.createServer(async (req, res) => {
   };
   try {
     const url = new URL(req.url, 'http://x');
+    if (req.method === 'GET' && url.pathname === '/logo.jpg') return send(200, fs.readFileSync(LOGO_FILE), 'image/jpeg');
     if (req.method === 'GET' && url.pathname === '/') return send(200, PAGE, 'text/html; charset=utf-8');
     if (req.method !== 'GET' && req.headers['x-panel'] !== '1') return send(403, 'no');
     if (url.pathname === '/login' && req.method === 'POST') {
       const { u, p } = JSON.parse(await body(req));
       const name = String(u).toLowerCase();
       const f = fails.get(name) || { n: 0, t: 0 };
-      if (f.n >= 5 && Date.now() - f.t < 600000) return send(429, '১০ মিনিট পরে চেষ্টা করুন');
+      if (f.n >= 5 && Date.now() - f.t < 600000) return send(429, 'Try again after 10 minutes');
       const user = Object.hasOwn(users, name) ? users[name] : null;
       if (!user?.approved || expired(name) || !verify(String(p), user.pass)) {
         fails.set(name, { n: f.n + 1, t: Date.now() });
-        return send(401, 'ভুল username/password, অথবা অনুমোদন হয়নি');
+        return send(401, 'Wrong username/password, or not approved');
       }
       fails.delete(name);
       const sid = crypto.randomBytes(24).toString('hex');
@@ -286,7 +304,7 @@ http.createServer(async (req, res) => {
       return send(200, 'ok', undefined, { 'set-cookie': `sid=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400` + (req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '') });
     }
     const name = sessions.get((req.headers.cookie || '').match(/(?:^|; )sid=([a-f0-9]+)/)?.[1]);
-    if (!name || !users[name] || expired(name)) return url.pathname === '/state' ? send(200, 'null') : send(401, 'লগইন করুন');
+    if (!name || !users[name] || expired(name)) return url.pathname === '/state' ? send(200, 'null') : send(401, 'Please log in');
     if (url.pathname === '/state') {
       const out = await asUser(name, 'find', ['.', '-mindepth', '1', '(', '(', '-name', 'node_modules', '-o', '-name', '.npm', ')', '-prune', '-printf', '%y %P\\0', ')', '-o', '-printf', '%y %P\\0']);
       const files = out.toString().split('\0').filter(Boolean).map((x) => ({ d: x[0] === 'd', p: x.slice(2) })).sort((a, b) => a.p.localeCompare(b.p));
@@ -297,7 +315,7 @@ http.createServer(async (req, res) => {
       if (url.pathname === '/stop') { stop(name); return send(200, 'ok'); }
       if (url.pathname === '/input') {
         const { t } = JSON.parse(await body(req));
-        if (!procs[name]) throw new Error('আগে Start করুন');
+        if (!procs[name]) throw new Error('Press Start first');
         procs[name].child.stdin.write(String(t).slice(0, 2000) + '\n'); addLog(name, '> ' + t + '\n');
         return send(200, 'ok');
       }
@@ -305,13 +323,13 @@ http.createServer(async (req, res) => {
       if (url.pathname === '/run') { launch(name, f); return send(200, 'ok'); }
       if (url.pathname === '/version') {
         const { v } = JSON.parse(await body(req));
-        if (!VERSIONS.includes(v)) throw new Error('ভার্সন ঠিক নেই');
+        if (!VERSIONS.includes(v)) throw new Error('Invalid version');
         nodeBin(v); users[name].node = v; save();
         return send(200, 'ok');
       }
       if (url.pathname === '/rename') {
         const { from, name: to } = JSON.parse(await body(req));
-        if (String(to).includes('/')) throw new Error('ফাইলের নাম ঠিক নেই');
+        if (String(to).includes('/')) throw new Error('Invalid file name');
         const a = safePath(from), b = safePath(path.posix.join(path.posix.dirname(a), String(to)));
         await asUser(name, 'sh', ['-c', '[ ! -e "$2" ] && mv -- "$1" "$2" || { echo "name already exists" >&2; exit 1; }', 'sh', a, b]);
         return send(200, 'ok');
@@ -356,13 +374,29 @@ const back = [btn('⬅️ Back', 'menu')];
 
 // one screen per chat: it is edited in place, every send and edit is a rich message
 const screen = {};
-const START_PHOTO = 'https://files.catbox.moe/05o7cf.png';
-async function ui(chat_id, title, { text = '', table = [], rows = [], fresh = false, photo = '' } = {}) {
-  const blocks = [...(photo ? [{ type: 'photo', photo: { type: 'photo', media: photo } }] : []), { type: 'heading', size: 3, text: title }];
+const LOGO_FILE = path.join(__dirname, 'logo.jpg'), LOGO_ID = path.join(DATA, 'logo.id');
+let LOGO = fs.existsSync(LOGO_ID) ? fs.readFileSync(LOGO_ID, 'utf8').trim() : '';
+// upload the logo to the owner once, then reuse Telegram's file_id (the owner must have pressed /start)
+async function loadLogo() {
+  if (LOGO || !fs.existsSync(LOGO_FILE)) return;
+  const form = new FormData();
+  form.set('chat_id', OWNER);
+  form.set('caption', 'RAHI PANEL\nDeveloper: ' + DEV);
+  form.set('photo', new Blob([fs.readFileSync(LOGO_FILE)]), 'logo.jpg');
+  const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, { method: 'POST', body: form })).json();
+  if (!r.ok) return console.error('logo:', r.description);
+  LOGO = r.result.photo.at(-1).file_id;
+  fs.writeFileSync(LOGO_ID, LOGO);
+}
+const SMALL = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ';
+const fancy = (t) => String(t).replace(/[A-Za-z]+/g, (w) => String.fromCodePoint(0x1d400 + w[0].toUpperCase().charCodeAt(0) - 65) + [...w.slice(1).toLowerCase()].map((c) => SMALL[c.charCodeAt(0) - 97]).join(''));
+async function ui(chat_id, title, { text = '', table = [], rows = [], fresh = false, photo = LOGO } = {}) {
+  const blocks = [...(photo ? [{ type: 'photo', photo: { type: 'photo', media: photo } }] : []), { type: 'heading', size: 3, text: fancy(title) }];
   if (text) blocks.push({ type: 'paragraph', text });
   if (table.length) blocks.push({ type: 'table', is_bordered: true, is_striped: true,
     cells: table.map((r) => r.map((c) => ({ text: String(c), align: 'left', valign: 'middle' }))) });
   for (const buttons of rows) blocks.push({ type: 'buttons', align: 'center', buttons });
+  blocks.push({ type: 'paragraph', text: 'Developer: ' + DEV });
   const rich_message = { blocks };
   const fail = (e) => ({ ok: false, description: e.message });
   if (!fresh && screen[chat_id]) {
@@ -373,12 +407,12 @@ async function ui(chat_id, title, { text = '', table = [], rows = [], fresh = fa
   if (!r.ok) {
     console.error('rich:', r.description);
     // the menu still has to arrive if Telegram cannot load the picture
-    return photo ? ui(chat_id, title, { text, table, rows, fresh }) : false;
+    return photo ? ui(chat_id, title, { text, table, rows, fresh, photo: '' }) : false;
   }
   if (!fresh) screen[chat_id] = r.result.message_id;
   return true;
 }
-const say = (chat_id, text) => ui(chat_id, 'NOLOVE PANEL', { text, rows: [back] });
+const say = (chat_id, text) => ui(chat_id, 'RAHI PANEL', { text, rows: [back] });
 
 const member = (id) => members[id] ||= { refs: 0, used: 0, trial: false, history: [] };
 const note = (id, t) => { const h = member(id).history; h.push(`${day(Date.now())} ${t}`); h.splice(0, h.length - 10); keep(); };
@@ -394,8 +428,7 @@ function consume(id, mode, gb) {
 }
 const inviteLink = (id) => `https://t.me/${botName}?start=ref${id}`;
 
-const menu = (chat, id, first = '') => ui(chat, 'NOLOVE PANEL', {
-  photo: START_PHOTO,
+const menu = (chat, id, first = '') => ui(chat, 'RAHI PANEL', {
   text: `Hi ${first} 👋\nPick an option below`,
   table: [['💰 Balance', id === OWNER ? 'Unlimited' : `${points(id)} pts`], ['🖥 Panels', `${panelsOf(id).length} / ${MAX_PANELS}`], ['👑 Plan', id === OWNER ? 'Owner (Free)' : panelsOf(id).map((n) => `${gbOf(n)} GB`).join(' + ') || '1-10 GB'], ['📡 Status', 'Online']],
   rows: [[btn('🖥 Create Panel', 'create', 'success'), btn('My Panels', 'my', 'primary')],
@@ -409,7 +442,7 @@ const menu = (chat, id, first = '') => ui(chat, 'NOLOVE PANEL', {
 });
 
 const invite = (chat, id, text = '') => ui(chat, '🎁 Invite & Earn', {
-  text: `${text}প্রতি refer-এ ${REF_PTS} pts। ${PLANS[1]} pts থেকে সার্ভার (${PLAN_DAYS} দিন)।\n\n${inviteLink(id)}`,
+  text: `${text}${REF_PTS} pts per referral. Servers from ${PLANS[1]} pts (${PLAN_DAYS} days).\n\n${inviteLink(id)}`,
   table: [['Total refer', member(id).refs], ['Balance', `${points(id)} pts`]],
   rows: [[{ text: 'Copy Link', copy_text: { text: inviteLink(id) } }, { text: 'Share', url: 'https://t.me/share/url?url=' + encodeURIComponent(inviteLink(id)) }], back],
 });
@@ -422,7 +455,7 @@ function card(chat, name, pass) {
   return ui(chat, '✅ PANEL CREATED', {
     table: [['URL', PANEL_URL || '-'], ['Username', name], ...(pass ? [['Password', pass]] : []), ['Valid till', day(u.exp)],
       ['Storage', `${gbOf(name)} GB`], ['RAM', `${MAX_RAM_MB} MB`], ['Node.js', versions.join(', ')]],
-    text: '⚠️ এখনই password কপি করে রাখুন, কাউকে দেবেন না।',
+    text: '⚠️ Copy your password now and never share it.',
     rows: [copy, ...(PANEL_URL.startsWith('http') ? [[{ text: '🌐 Visit Panel', url: PANEL_URL }]] : []), back],
   });
 }
@@ -454,14 +487,14 @@ async function beginCreate(chat, id, mode = 'paid', gb = PLAN_GB, target = '') {
   if (!target && mine.length >= MAX_PANELS) return myPanel(chat, id);
   const days = offer(id, mode, gb);
   if (!days) return refuse(chat, id, mode, gb);
-  if (full()) return say(chat, 'এখন সার্ভার ভর্তি, পরে চেষ্টা করুন');
+  if (full()) return say(chat, 'The server is full now, try again later');
   if (target) {
     Object.assign(users[target], { exp: Date.now() + days * 864e5, paid: id === OWNER || mode === 'free' ? 0 : PLANS[gb], mode, gb });
     consume(id, mode, gb); save(); note(id, `renewed ${target} ${gb}GB, ${days} days`);
     return card(chat, target);
   }
   steps[id] = { step: 'user', mode, gb };
-  return ui(chat, 'STEP 3: Username', { text: `${gb} GB · মেয়াদ: ${days} দিন\nUsername পাঠান (৩-১৬টা ইংরেজি অক্ষর বা সংখ্যা, প্রথমটা অক্ষর)`, rows: nav });
+  return ui(chat, 'STEP 3: Username', { text: `${gb} GB · Validity: ${days} days\nSend a username (3-16 letters or numbers, starting with a letter)`, rows: nav });
 }
 
 // only the ends stay visible; the number of stars does not give away the length
@@ -469,32 +502,32 @@ const mask = (v, keep) => String(v).slice(0, keep) + '****' + String(v).slice(-k
 async function announce(id, name, pass, gb, days) {
   const tgName = members[id]?.username;
   const ok = await ui(CHANNEL, '✅ PANEL CREATED SUCCESSFULLY', {
-    fresh: true, photo: START_PHOTO,
+    fresh: true,
     table: [['👤 User', tgName ? '@' + mask(tgName, 2) : '-'], ['🆔 ID', mask(id, 2)], ['🔤 Username', mask(name, 1)], ['🔑 Password', mask(pass, 1)],
       ['📦 Plan', `${gb} GB · ${days} days`], ['🖥 Type', 'NODEJS'], ['🕒 Time', new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata' })]],
     rows: botName ? [[{ text: '🖥 Create Your Panel', url: `https://t.me/${botName}` }]] : [],
   });
-  if (!ok) await ui(OWNER, '⚠️ Channel post failed', { fresh: true, text: `বটকে চ্যানেলে admin করুন (Post Messages)।\n${CHANNEL_LINK}` });
+  if (!ok) await ui(OWNER, '⚠️ Channel post failed', { fresh: true, text: `Make the bot a channel admin (Post Messages).\n${CHANNEL_LINK}` });
 }
 
 async function finishCreate(chat, id, name, pass, mode = 'paid', gb = PLAN_GB) {
   const days = offer(id, mode, gb);
   if (panelsOf(id).length >= MAX_PANELS || !days || full()) return beginCreate(chat, id, mode, gb);
-  if (Object.hasOwn(users, name)) return say(chat, 'এই username নেওয়া হয়ে গেছে, আবার Create Panel চাপুন');
+  if (Object.hasOwn(users, name)) return say(chat, 'This username is taken, press Create Panel again');
   const uid = Math.max(20000, ...Object.values(users).map((u) => u.uid)) + 1;
   users[name] = { tg: id, uid, pass: hash(pass), approved: true, exp: Date.now() + days * 864e5, node: '24', paid: id === OWNER || mode === 'free' ? 0 : PLANS[gb], mode, gb };
   prepareHome(name); save(); consume(id, mode, gb); note(id, `created ${name} (${gb}GB, ${days} days)`);
   await card(chat, name, pass);
   await announce(id, name, pass, gb, days).catch((e) => console.error('channel:', e.message));
-  if (id !== OWNER) await ui(OWNER, 'নতুন প্যানেল', { fresh: true, text: `${name} (ID ${id})\nমুছতে: /remove ${name}` });
+  if (id !== OWNER) await ui(OWNER, 'New panel', { fresh: true, text: `${name} (ID ${id})\nTo delete: /remove ${name}` });
 }
 
 function myPanel(chat, id) {
   const mine = panelsOf(id);
   const create = [btn('🖥 Create Panel', 'create', 'success')];
-  if (!mine.length) return ui(chat, 'My Panels', { text: 'কোনো প্যানেল নেই', rows: [create, back] });
+  if (!mine.length) return ui(chat, 'My Panels', { text: 'You have no panels', rows: [create, back] });
   return ui(chat, `My Panels (${mine.length} / ${MAX_PANELS})`, {
-    table: [['Username', 'GB', 'Status', 'Valid till'], ...mine.map((n) => [n, gbOf(n), expired(n) ? 'মেয়াদ শেষ' : procs[n] ? '🟢 চলছে' : '🔴 বন্ধ', day(users[n].exp)])],
+    table: [['Username', 'GB', 'Status', 'Valid till'], ...mine.map((n) => [n, gbOf(n), expired(n) ? 'Expired' : procs[n] ? '🟢 Running' : '🔴 Stopped', day(users[n].exp)])],
     rows: [
       ...mine.map((n) => [{ text: `👤 ${n}`, copy_text: { text: n } }, ...(expired(n) ? [btn('♻️ Renew', 'renew:' + n, 'success')] : []), btn('🗑 Delete', 'del:' + n, 'danger')]),
       ...(mine.length < MAX_PANELS ? [create] : []),
@@ -503,20 +536,20 @@ function myPanel(chat, id) {
   });
 }
 const askDelete = (chat, id, n) => panelsOf(id).includes(n)
-  ? ui(chat, '🗑 Delete', { text: `${n} প্যানেলের সব ফাইল মুছে যাবে। নিশ্চিত?`, rows: [[btn('হ্যাঁ, মুছুন', 'delyes:' + n, 'danger'), btn('না', 'my')]] })
+  ? ui(chat, '🗑 Delete', { text: `${n} panel and all its files will be deleted. Are you sure?`, rows: [[btn('Yes, delete', 'delyes:' + n, 'danger'), btn('No', 'my')]] })
   : myPanel(chat, id);
 
 const pages = {
-  balance: (chat, id) => ui(chat, 'Balance', { table: [['Balance', `${points(id)} pts`], ['Total refer', member(id).refs], ['প্রতি refer', `${REF_PTS} pts`], ['Server দাম', `${PLANS[1]}-${PLANS[10]} pts`], ['Free Time', member(id).trial ? 'ব্যবহার হয়েছে' : 'বাকি আছে']], rows: [[btn('Invite & Earn', 'invite', 'primary')], back] }),
-  vip: (chat) => contact(chat, '👑 VIP', 'VIP প্ল্যানের জন্য মালিকের সাথে কথা বলুন।'),
-  vps: (chat) => contact(chat, '🖥 Buy VPS', 'VPS কিনতে মালিকের সাথে কথা বলুন।'),
-  adp: (chat) => contact(chat, 'Buy ADP', 'ADP কিনতে মালিকের সাথে কথা বলুন।'),
-  support: (chat) => contact(chat, '🆘 Support', 'যেকোনো সমস্যায় মেসেজ দিন।'),
-  history: (chat, id) => ui(chat, 'History', { text: member(id).history.join('\n') || 'কিছু নেই', rows: [back] }),
+  balance: (chat, id) => ui(chat, 'Balance', { table: [['Balance', `${points(id)} pts`], ['Total refer', member(id).refs], ['Per referral', `${REF_PTS} pts`], ['Server price', `${PLANS[1]}-${PLANS[10]} pts`], ['Free Time', member(id).trial ? 'Used' : 'Available']], rows: [[btn('Invite & Earn', 'invite', 'primary')], back] }),
+  vip: (chat) => contact(chat, '👑 VIP', 'Contact the owner for VIP plans.'),
+  vps: (chat) => contact(chat, '🖥 Buy VPS', 'Contact the owner to buy a VPS.'),
+  adp: (chat) => contact(chat, 'Buy ADP', 'Contact the owner to buy ADP.'),
+  support: (chat) => contact(chat, '🆘 Support', 'Message us about any problem.'),
+  history: (chat, id) => ui(chat, 'History', { text: member(id).history.join('\n') || 'Nothing yet', rows: [back] }),
   more: (chat) => ui(chat, 'More Features', { rows: [[btn('🖥 My Panel', 'my', 'primary'), btn('❓ Help', 'help', 'primary')], back] }),
-  help: (chat) => say(chat, `১. Create Panel → NodeJS → 1-10 GB (সর্বোচ্চ ${MAX_PANELS}টা প্যানেল)\n২. username ও password দিন\n৩. Visit Panel থেকে লগইন করুন\n\nFree Time: ${TRIAL_DAYS} দিন, একবার। তারপর ${PLANS[1]}-${PLANS[10]} pts = ${PLAN_DAYS} দিন।`),
+  help: (chat) => say(chat, `1. Create Panel → NodeJS → 1-10 GB (max ${MAX_PANELS} panels)\n2. Send a username and password\n3. Log in from Visit Panel\n\nFree Time: ${TRIAL_DAYS} days, once. After that ${PLANS[1]}-${PLANS[10]} pts = ${PLAN_DAYS} days.`),
   invite, my: myPanel, create: chooseType, node: chooseSize, free: (chat, id) => beginCreate(chat, id, 'free'),
-  give: (chat, id) => { if (id !== OWNER) return; steps[id] = { step: 'give' }; return ui(chat, '➕ Give Points', { text: `লিখুন: @username 200\nএকবারে সর্বোচ্চ ${MAX_GIVE} pts`, rows: nav }); },
+  give: (chat, id) => { if (id !== OWNER) return; steps[id] = { step: 'give' }; return ui(chat, '➕ Give Points', { text: `Type: @username 200\nMaximum ${MAX_GIVE} pts at once`, rows: nav }); },
 };
 function contact(chat, title, text) {
   return ui(chat, title, { text, rows: [[{ text: '💬 Contact Owner', url: OWNER_LINK }], back] });
@@ -526,11 +559,11 @@ async function givePoints(chat, who, amount) {
   const key = String(who || '').replace(/^@/, '').toLowerCase(), n = Number(amount);
   const to = members[key] ? key : Object.keys(members).find((k) => members[k].username === key);
   const fail = (text) => ui(chat, '❌ Cancelled', { text, rows: [back] });
-  if (!Number.isInteger(n) || n < 1 || n > MAX_GIVE) return fail(`১ থেকে ${MAX_GIVE} pts দিন`);
-  if (!to) return fail('এই username পাওয়া যায়নি। তাকে আগে বটে /start দিতে হবে।');
+  if (!Number.isInteger(n) || n < 1 || n > MAX_GIVE) return fail(`Enter 1 to ${MAX_GIVE} pts`);
+  if (!to) return fail('Username not found. They must send /start to the bot first.');
   member(to).pts = points(to) + n; note(to, `owner gave ${n} pts`);
-  await ui(to, '🎁 Points পেয়েছেন', { fresh: true, text: `+${n} pts\nBalance: ${points(to)} pts`, rows: [back] });
-  return ui(chat, '✅ পাঠানো হয়েছে', { text: `${who} +${n} pts\nতার balance: ${points(to)} pts`, rows: [back] });
+  await ui(to, '🎁 You received points', { fresh: true, text: `+${n} pts\nBalance: ${points(to)} pts`, rows: [back] });
+  return ui(chat, '✅ Sent', { text: `${who} +${n} pts\nTheir balance: ${points(to)} pts`, rows: [back] });
 }
 function status(chat) {
   const names = Object.keys(users);
@@ -540,14 +573,14 @@ function status(chat) {
     return [`${procs[n] ? '🟢' : expired(n) ? '⌛' : '🔴'} ${n}`, tgName ? '@' + tgName : u.tg, gbOf(n), cost];
   })];
   return ui(chat, '📊 Status', { fresh: true, table: names.length ? table : [],
-    text: `মোট প্যানেল: ${names.length} | মোট GB: ${names.reduce((a, n) => a + gbOf(n), 0)} | খরচ PTS: ${names.reduce((a, n) => a + (users[n].paid || 0), 0)} | বট ইউজার: ${Object.keys(members).length}` });
+    text: `Total panels: ${names.length} | Total GB: ${names.reduce((a, n) => a + gbOf(n), 0)} | PTS spent: ${names.reduce((a, n) => a + (users[n].paid || 0), 0)} | Bot users: ${Object.keys(members).length}` });
 }
 async function ping(chat) {
   const t = Date.now();
   await tg('getMe', {});
   const s = Math.floor(process.uptime());
-  const caption = `🏓 Pong!\nSpeed: ${Date.now() - t} ms\nUptime: ${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m ${s % 60}s`;
-  const r = await tg('sendPhoto', { chat_id: chat, photo: START_PHOTO, caption });
+  const caption = `RAHI PANEL\n🏓 Pong!\nSpeed: ${Date.now() - t} ms\nUptime: ${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m ${s % 60}s\nDeveloper: ${DEV}`;
+  const r = await tg('sendPhoto', { chat_id: chat, photo: LOGO, caption });
   if (!r.ok) await tg('sendMessage', { chat_id: chat, text: caption });
 }
 
@@ -562,15 +595,15 @@ async function broadcast(m) {
   if (m.reply_to_message) [method, data] = ['copyMessage', { from_chat_id: chat, message_id: m.reply_to_message.message_id }];
   else if (!m.text) [method, data] = ['copyMessage', { from_chat_id: chat, message_id: m.message_id, caption: rest, caption_entities: entities }];
   else if (rest) [method, data] = ['sendMessage', { text: rest, entities }];
-  else return reply('যে মেসেজ পাঠাতে চান সেটায় reply করে /sms লিখুন, অথবা: /sms আপনার লেখা');
+  else return reply('Reply to the message you want to send with /sms, or type: /sms your text');
   return sendAll(chat, method, data);
 }
 async function sendAll(chat, method, data) {
   const reply = (text) => tg('sendMessage', { chat_id: chat, text });
-  if (broadcasting) return reply('আগের পাঠানো এখনো চলছে, শেষ হলে আবার দিন');
+  if (broadcasting) return reply('The previous broadcast is still running, try again when it finishes');
   const list = Object.keys(members).filter((k) => k !== OWNER);
   broadcasting = true;
-  await reply(`📤 ${list.length} জনকে পাঠানো হচ্ছে...`);
+  await reply(`📤 ${list.length} users, sending...`);
   // not awaited, so the bot keeps answering others while this runs
   (async () => {
     let sent = 0, failed = 0;
@@ -584,7 +617,7 @@ async function sendAll(chat, method, data) {
       r.ok ? sent++ : failed++;
       await new Promise((s) => setTimeout(s, 50));
     }
-    await reply(`✅ পাঠানো শেষ\nপৌঁছেছে: ${sent}\nব্যর্থ (বট block করা ইত্যাদি): ${failed}`);
+    await reply(`✅ Broadcast finished\nDelivered: ${sent}\nFailed (bot blocked etc.): ${failed}`);
   })().catch((e) => console.error('send:', e.message)).finally(() => { broadcasting = false; });
 }
 
@@ -592,8 +625,8 @@ async function sendAll(chat, method, data) {
 async function giveAll(chat, amount) {
   const n = Number(amount);
   const reply = (text) => tg('sendMessage', { chat_id: chat, text });
-  if (!Number.isInteger(n) || n < 1 || n > MAX_GIVE) return reply(`এভাবে লিখুন: /pts 1000 (১ থেকে ${MAX_GIVE})`);
-  if (broadcasting) return reply('আগের পাঠানো এখনো চলছে, শেষ হলে আবার দিন');
+  if (!Number.isInteger(n) || n < 1 || n > MAX_GIVE) return reply(`Type: /pts 1000 (1 to ${MAX_GIVE})`);
+  if (broadcasting) return reply('The previous broadcast is still running, try again when it finishes');
   for (const id of Object.keys(members)) {
     if (id === OWNER) continue;
     members[id].pts = points(id) + n;
@@ -602,8 +635,10 @@ async function giveAll(chat, amount) {
   }
   keep();
   return sendAll(chat, 'sendRichMessage', { rich_message: { blocks: [
-    { type: 'heading', size: 3, text: '🎁 Points পেয়েছেন' },
-    { type: 'paragraph', text: `+${n} pts আপনার balance-এ যোগ হয়েছে।\n/start দিয়ে দেখুন।` },
+    ...(LOGO ? [{ type: 'photo', photo: { type: 'photo', media: LOGO } }] : []),
+    { type: 'heading', size: 3, text: fancy('🎁 You received points') },
+    { type: 'paragraph', text: `+${n} pts added to your balance.\nSend /start to check.` },
+    { type: 'paragraph', text: 'Developer: ' + DEV },
   ] } });
 }
 
@@ -611,7 +646,7 @@ async function onMessage(m) {
   if (m.chat.type !== 'private') return;
   if (/^\/sms(@\w+)?(\s|$)/i.test(m.text ?? m.caption ?? '')) {
     if (String(m.from.id) === OWNER) return broadcast(m);
-    return tg('sendMessage', { chat_id: m.chat.id, text: 'এটা শুধু মালিক ব্যবহার করতে পারবে।' });
+    return tg('sendMessage', { chat_id: m.chat.id, text: 'Only the owner can use this.' });
   }
   if (!m.text) return;
   const id = String(m.from.id), chat = m.chat.id, text = m.text.trim();
@@ -625,22 +660,22 @@ async function onMessage(m) {
     const ref = a?.match(/^ref(\d+)$/)?.[1];
     if (isNew && ref && ref !== id && members[ref]) {
       members[ref].pts = points(ref) + REF_PTS; members[ref].refs++; note(ref, `new refer +${REF_PTS} pts`);
-      await ui(ref, '🎉 নতুন refer', { fresh: true, text: `আপনার friend যোগ দিয়েছে\n+${REF_PTS} pts\nBalance: ${points(ref)} pts`, rows: [back] });
+      await ui(ref, '🎉 New referral', { fresh: true, text: `Your friend joined\n+${REF_PTS} pts\nBalance: ${points(ref)} pts`, rows: [back] });
     }
     return menu(chat, id, m.from.first_name);
   }
   if (cmd === '/create' && a) {
     await tg('deleteMessage', { chat_id: chat, message_id: m.message_id }).catch(() => {});
     const name = a.toLowerCase();
-    if (!/^[a-z][a-z0-9]{2,15}$/.test(name) || !b || b.length < 8) return say(chat, 'username ৩-১৬ অক্ষর, password কমপক্ষে ৮');
+    if (!/^[a-z][a-z0-9]{2,15}$/.test(name) || !b || b.length < 8) return say(chat, 'Username 3-16 characters, password at least 8');
     return finishCreate(chat, id, name, b);
   }
   if (id === OWNER) {
     if (cmd === '/give') return givePoints(chat, a, b);
     if (cmd === '/pts') return giveAll(chat, a);
-    if (cmd === '/approve' && Object.hasOwn(users, a)) { users[a].approved = true; save(); return say(chat, 'হয়েছে'); }
+    if (cmd === '/approve' && Object.hasOwn(users, a)) { users[a].approved = true; save(); return say(chat, 'Done'); }
     if (cmd === '/remove' && Object.hasOwn(users, a)) return say(chat, remove(a));
-    if (cmd === '/users') return say(chat, Object.entries(users).map(([n, u]) => `${n} ${day(u.exp)} ${procs[n] ? '🟢' : ''}`).join('\n') || 'কেউ নেই');
+    if (cmd === '/users') return say(chat, Object.entries(users).map(([n, u]) => `${n} ${day(u.exp)} ${procs[n] ? '🟢' : ''}`).join('\n') || 'No users');
   }
   const s = steps[id];
   const drop = () => tg('deleteMessage', { chat_id: chat, message_id: m.message_id }).catch(() => {});
@@ -649,15 +684,15 @@ async function onMessage(m) {
     if (s.step === 'give') { delete steps[id]; return givePoints(chat, a ? cmd : '', a); }
     if (s.step === 'user') {
       const name = text.toLowerCase();
-      if (!/^[a-z][a-z0-9]{2,15}$/.test(name) || Object.hasOwn(users, name)) return ui(chat, 'STEP 3: Username', { text: 'এই username চলবে না, আরেকটা পাঠান', rows: nav });
+      if (!/^[a-z][a-z0-9]{2,15}$/.test(name) || Object.hasOwn(users, name)) return ui(chat, 'STEP 3: Username', { text: 'This username cannot be used, send another', rows: nav });
       steps[id] = { step: 'pass', name, mode: s.mode, gb: s.gb };
-      return ui(chat, 'STEP 4: Password', { text: 'Password পাঠান (কমপক্ষে ৮ অক্ষর, space ছাড়া)', rows: [[btn('🎲 Random', 'random', 'primary'), btn('❌ Cancel', 'menu', 'danger')], back] });
+      return ui(chat, 'STEP 4: Password', { text: 'Send a password (at least 8 characters, no spaces)', rows: [[btn('🎲 Random', 'random', 'primary'), btn('❌ Cancel', 'menu', 'danger')], back] });
     }
-    if (text.length < 8 || /\s/.test(text)) return ui(chat, 'STEP 4: Password', { text: 'কমপক্ষে ৮ অক্ষর, space ছাড়া আবার পাঠান', rows: nav });
+    if (text.length < 8 || /\s/.test(text)) return ui(chat, 'STEP 4: Password', { text: 'At least 8 characters without spaces, send again', rows: nav });
     delete steps[id];
     return finishCreate(chat, id, s.name, text, s.mode, s.gb);
   }
-  if (cmd?.toLowerCase() === '/status') return id === OWNER ? status(chat) : ui(chat, '❌ Cancelled', { fresh: true, text: 'এটা শুধু মালিক ব্যবহার করতে পারবে।' });
+  if (cmd?.toLowerCase() === '/status') return id === OWNER ? status(chat) : ui(chat, '❌ Cancelled', { fresh: true, text: 'Only the owner can use this.' });
   if (cmd === '/delete') return myPanel(chat, id);
   if (cmd === '/create') return chooseType(chat, id);
   return menu(chat, id, m.from.first_name);
@@ -691,15 +726,16 @@ function remove(name) {
   fs.rmSync(home(name), { recursive: true, force: true });
   delete users[name]; delete logs[name]; save();
   for (const [sid, n] of sessions) if (n === name) sessions.delete(sid);
-  return 'মুছে ফেলা হয়েছে';
+  return 'Deleted';
 }
 
 (async () => {
-  if (!TOKEN) return console.log('BOT_TOKEN নেই, শুধু ওয়েব চলছে');
+  if (!TOKEN) return console.log('BOT_TOKEN missing, only the web panel is running');
   let offset = 0;
   for (;;) {
     try {
       botName ||= (await tg('getMe', {})).result?.username || '';
+      await loadLogo().catch((e) => console.error('logo:', e.message));
       const r = await tg('getUpdates', { offset, timeout: 30 });
       if (!r.ok) throw new Error(r.description);
       for (const up of r.result) {
