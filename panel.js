@@ -10,7 +10,7 @@ const ENV_FILE = path.join(__dirname, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const TOKEN = process.env.BOT_TOKEN;
-const OWNER = process.env.OWNER_ID || '7017159368';
+const OWNER = '7017159368';
 const DEV = '—͞𝐑ꫝ֟፝ʜɪㅤᏴꫝ֟፝ʙ𝚈';
 const OWNER_LINK = 'https://t.me/Rahi_106';
 const PANEL_URL = process.env.PANEL_URL || '';
@@ -166,58 +166,72 @@ setInterval(() => {
 }, 3000);
 
 // ---------- web ----------
+// whole-server traffic since boot, loopback excluded
+function network() {
+  let rx = 0, tx = 0;
+  try {
+    for (const line of fs.readFileSync('/proc/net/dev', 'utf8').split('\n').slice(2)) {
+      const [dev, data] = line.split(':');
+      if (!data || dev.trim() === 'lo') continue;
+      const v = data.trim().split(/\s+/).map(Number);
+      rx += v[0]; tx += v[8];
+    }
+  } catch {}
+  return { rx, tx };
+}
 const sessions = new Map();
 const fails = new Map();
 const PAGE = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>RAHI PANEL</title><link rel=icon href=/logo.jpg><style>
-:root{color-scheme:dark;--g:#f5c451;--c:#22d3ee;--card:#0f1a2e;--line:#22d3ee2e}*{box-sizing:border-box}[hidden]{display:none!important}
-body{font-family:system-ui,sans-serif;color:#e8f1ff;margin:0;padding:14px 14px 110px;min-height:100vh;background:radial-gradient(90% 45% at 100% 0,#0e4a5c,#0000),radial-gradient(90% 45% at 0 100%,#4a3608,#0000),#060b16;background-attachment:fixed}
-#app,#login{max-width:720px;margin:0 auto}
-input,button,select,textarea{font:inherit;color:#e8f1ff;background:#0a1324;border:1px solid var(--line);border-radius:10px;padding:12px;margin:3px 0}
-button{cursor:pointer;font-weight:700;background:var(--card);color:var(--c)}button:active{transform:scale(.97)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--c)}
-h1,h2{letter-spacing:4px;color:var(--g)}h2{font-size:18px;display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.hero{width:min(220px,60vw);border-radius:28px;border:2px solid var(--g);box-shadow:0 0 45px #f5c45155}.mini{width:40px;height:40px;border-radius:10px}
-#login{max-width:400px;text-align:center;padding-top:3vh}#login label{display:block;text-align:left;font-size:12px;letter-spacing:2px;color:#8ba3c7;margin-bottom:14px}#login input{width:100%}
-#login a,#login footer{display:block;color:#8ba3c7;text-decoration:none;margin-top:18px;font-size:13px}
-.wide,.red,#login button,#bar button{width:100%;border:0;background:linear-gradient(90deg,var(--g),#ffde8a);color:#1a1200;padding:15px}
-.red{flex:1}.ctl{display:flex;gap:10px;margin-bottom:12px}.ctl button{flex:1}
-.go{color:#4ade80}.re{color:var(--g)}.st{color:#fb7185}
-pre{background:#02060e;color:#9df5ff;border:1px solid var(--line);border-radius:12px 12px 0 0;margin:0;height:50vh;overflow:auto;white-space:pre-wrap;word-break:break-all;padding:12px;font-size:13px}
-#cmd{width:100%;margin:0 0 12px;border-radius:0 0 12px 12px;font-family:monospace}textarea{width:100%;height:52vh;font-family:monospace}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--card);border-left:3px solid var(--g);border-radius:10px;padding:13px;font-size:12px;color:#8ba3c7}.card b{display:block;font-size:18px;color:#fff;word-break:break-all}
-#files>div{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px;margin:7px 0;word-break:break-all}#files span{flex:1}#files input{width:20px;height:20px;accent-color:var(--g)}#files button{border:0;background:none;padding:0 6px;margin:0}
-#menu,#sheet{position:fixed;left:14px;right:14px;bottom:92px;z-index:3;background:#0b1528;border:1px solid var(--g);border-radius:18px;padding:12px}#menu button,#sheet button{display:block;width:100%;margin:5px 0}#menu button.on{background:var(--c);color:#02121a}
-#bar{position:fixed;left:14px;right:14px;bottom:92px;display:flex;gap:10px}
-nav{position:fixed;left:10px;right:10px;bottom:14px;display:flex;gap:4px;max-width:500px;margin:0 auto;background:#0b1528ee;border:1px solid var(--line);border-radius:20px;padding:6px;z-index:4}nav button{flex:1;border:0;background:none;font-size:12px;margin:0;padding:8px 2px}
-.dev{text-align:center;color:#8ba3c7;font-size:12px;margin-top:22px}
-
-h1,h2{font-weight:900;font-style:italic;text-shadow:0 1px 0 #d9a52e,0 2px 0 #b8871c,0 3px 0 #8f6710,0 4px 0 #664808,0 9px 16px #000}
-button{background-image:linear-gradient(#ffffff38,#0000 55%);box-shadow:inset 0 1px 0 #ffffff55,0 5px 0 #06303a,0 10px 18px #000b;margin-bottom:9px;transition:transform .08s}
-button:active{transform:translateY(5px);box-shadow:inset 0 3px 8px #0009}
-.wide,.red,#login button,#bar button{background:linear-gradient(#ffe7a3,#f5c451 50%,#d29a22);box-shadow:inset 0 2px 0 #fff8,0 6px 0 #7a560a,0 12px 20px #000b}
-h2,.card,#files>div,#menu,#sheet,nav{background-image:linear-gradient(145deg,#1d3052,#0a1120);box-shadow:inset 0 1px 0 #ffffff26,0 6px 0 #02050b,0 14px 24px #000a}
-#files>div{margin-bottom:13px}#files button,nav button{box-shadow:none;background:none;margin:0}
-input,select,textarea,pre{box-shadow:inset 0 4px 10px #000d}
-.hero{animation:tilt 5s ease-in-out infinite;box-shadow:0 10px 0 #7a560a,0 24px 40px #000,0 0 45px #f5c45166}
-@keyframes tilt{0%,100%{transform:perspective(600px) rotateY(-14deg) rotateX(5deg)}50%{transform:perspective(600px) rotateY(14deg) rotateX(-3deg)}}
-@media (prefers-reduced-motion:reduce){.hero{animation:none}}
+:root{color-scheme:dark;--bg:#050805;--c:#0b100b;--line:#2b4a2b;--a:#ffb000;--t:#c9f7c5;--m:#6f9a6f;--g:#3dfc8f;--red:#ff5f56}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--t);margin:0 auto;padding:12px 12px 100px;max-width:640px}
+input,button,select,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--line);border-radius:4px;padding:11px}
+button{cursor:pointer;font-weight:700}button:active{filter:brightness(1.4)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}h2{margin:0;color:var(--a);font-size:19px}
+#dot{border:1px solid var(--red);color:var(--red);border-radius:30px;padding:5px 12px;font-size:13px;font-weight:700}#dot.on{border-color:var(--g);color:var(--g)}
+#who{color:var(--m);font-size:14px;margin:4px 0 14px}
+.ctl{display:flex;margin-bottom:12px;border:1px solid var(--line);background:var(--c)}
+.ctl button{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;height:44px}.ctl button:last-child{border:0}
+pre{background:#000;color:#7dff8a;border:1px solid var(--line);margin:0;height:46vh;overflow:auto;white-space:pre-wrap;word-break:break-all;padding:8px;font-size:13px}
+#cmd{width:100%;border-top:0;margin-bottom:12px}
+#stats{border:1px solid var(--line);background:var(--c)}
+#stats div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-bottom:1px dashed var(--line);font-size:14px;color:var(--m)}
+#stats div:last-child{border:0}#stats .k{color:var(--a);font-weight:700}#stats b{color:var(--t);margin-left:8px;text-align:right}
+.wide{width:100%;border:0;margin-bottom:10px}.row{display:flex;gap:10px}
+.main,#login button{flex:1;background:var(--a);border-color:var(--a);color:#000;padding:13px}
+#files>div{display:flex;align-items:center;gap:12px;background:var(--c);border:1px solid var(--line);border-radius:4px;padding:13px;margin:6px 0;word-break:break-all}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--a);vertical-align:middle}
+#files span{flex:1}#files button{border:0;background:none;padding:0 4px}
+textarea{width:100%;height:55vh;margin-bottom:10px}select,#main{width:100%}
+.card{background:var(--c);border:1px solid var(--line);padding:13px;margin-bottom:8px;color:var(--m);font-size:14px}.card b{display:block;color:var(--t);font-size:18px;word-break:break-all}
+#sheet{position:fixed;left:12px;right:12px;bottom:90px;max-width:616px;margin:0 auto;z-index:3;background:var(--c);border:1px solid var(--a);border-radius:6px;padding:10px}
+#sheet button{width:100%;margin:3px 0}#sheet p{text-align:center;color:var(--m);font-size:12px;margin:8px 0 0}
+#bar{display:flex;gap:10px;position:sticky;bottom:88px;margin-top:10px}
+nav{position:fixed;left:10px;right:10px;bottom:12px;max-width:620px;margin:0 auto;display:flex;background:var(--c);border:1px solid var(--line);border-radius:6px;z-index:2}
+nav button{flex:1;border:0;background:none;color:var(--m);font-size:11px;padding:12px 0 10px}nav button.on{color:var(--a)}
+nav svg{display:block;margin:0 auto 6px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.foot{color:#555;text-align:center;font-size:12px;margin-top:18px}
+#login{max-width:400px;margin:0 auto;padding:16vh 20px 0;text-align:center}#login h1{font-size:30px;margin:0 0 36px}
+#login label{display:block;text-align:left;color:#777;font-size:14px;margin-bottom:16px}#login input{display:block;width:100%;background:#000;margin-top:6px}
+#login button{width:100%;margin-top:4px;padding:18px}#login a,#login p{display:block;color:#777;text-decoration:none;margin-top:26px;font-size:14px}
 </style>
-<div id=login><img class=hero src=/logo.jpg alt="Rahi Panel logo"><h1>RAHI PANEL</h1><p>👑 Powerful Bot Control Panel</p><label>USERNAME<input id=u autocapitalize=none autocomplete=username></label><label>PASSWORD<input id=p type=password autocomplete=current-password onkeydown="if(event.key=='Enter')login()"></label><button onclick=login()>🔐 SIGN IN</button><a href="${OWNER_LINK}" target=_blank rel=noopener>FORGOT PASSWORD?</a><footer>Developer: ${DEV}</footer></div>
+<div id=login><h1>Login to Continue</h1><label>USERNAME<input id=u autocapitalize=none autocomplete=username></label><label>PASSWORD<input id=p type=password autocomplete=current-password onkeydown="if(event.key=='Enter')login()"></label><button onclick=login()>Login</button><a href="${OWNER_LINK}" target=_blank rel=noopener>FORGOT PASSWORD?</a><p>RAHI Panel</p></div>
 <div id=app hidden>
-<h2><img class=mini src=/logo.jpg alt="">RAHI PANEL <small id=dot></small></h2><div id=menu hidden></div><div id=sheet hidden></div>
-<section id=Terminal><div class=ctl><button class=go onclick=run()>▶ Start</button><button class=re onclick=restart()>⟳ Restart</button><button class=st onclick="act('/stop')">■ Stop</button></div>
+<header><h2>RAHI PANEL BOT</h2><span id=dot></span></header><div id=who></div><div id=sheet hidden></div>
+<section id=Console><div class=ctl><button style="color:#4dfa6a" onclick=run()>▶ Start</button><button style="color:var(--a)" onclick=restart()>⟳ Restart</button><button style="color:var(--red)" onclick="act('/stop')">■ Stop</button></div>
 <pre id=log></pre><input id=cmd placeholder="» Type a command..." onkeydown="if(event.key=='Enter')send()">
-<div class=grid id=stats></div></section>
+<div id=stats></div></section>
 <section id=Files hidden><button class=wide onclick=mk()>Create Directory</button>
-<div class=ctl><button class=red onclick="$('up').click()">Upload</button><button class=red onclick=newFile()>New File</button></div><input type=file id=up multiple hidden onchange=upload()>
+<div class=row><button class=main onclick="$('up').click()">Upload</button><button class=main onclick=newFile()>New File</button></div><input type=file id=up multiple hidden onchange=upload()>
 <p><input type=checkbox onchange=selAll(this.checked) id=all> <span id=path></span></p><div id=files></div>
-<div id=bar hidden><button onclick="move([...sel])">Move</button><button onclick="del([...sel])">Delete</button></div></section>
-<section id=Edit hidden><p id=fn></p><textarea id=ed spellcheck=false></textarea><div class=ctl><button class=red onclick=saveF()>Save</button><button class=red onclick="go('Files')">Back</button></div></section>
+<div id=bar hidden><button class=main onclick="move([...sel])">Move</button><button class=main onclick="del([...sel])">Delete</button></div></section>
+<section id=Edit hidden><p id=fn></p><textarea id=ed spellcheck=false></textarea><div class=row><button class=main onclick=saveF()>Save</button><button class=main onclick="go('Files')">Back</button></div></section>
 <section id=Startup hidden><p>Node.js version</p><select id=ver onchange=setVer()><option>24<option>23<option>22<option>20</select><p>Main file</p><input id=main placeholder=index.js></section>
-<section id=Account hidden><div class=grid id=acc></div></section>
-<footer class=dev>Developer: ${DEV}</footer>
-<nav><button onclick="go('Terminal')">🖥<br>Console</button><button onclick="go('Files')">📁<br>Files</button><button onclick="go('Startup')">⚙️<br>Startup</button><button onclick="go('Account')">👤<br>Account</button><button onclick="$('menu').hidden=!$('menu').hidden">☰<br>More</button></nav></div>
+<section id=Account hidden><div id=acc></div></section>
+<div class=foot>RAHI Panel © ${new Date().getFullYear()}<br>Developer: ${DEV}</div>
+<nav></nav></div>
 <script>
 const $=id=>document.getElementById(id);const sel=new Set();let last='',cwd='',all=[];
 async function api(p,opt={}){const r=await fetch(p,{...opt,headers:{'x-panel':'1'}});const t=await r.text();if(!r.ok){alert(t);throw new Error(t)}return t}
@@ -225,16 +239,24 @@ const e=encodeURIComponent;
 const post=(p,d)=>api(p,{method:'POST',body:JSON.stringify(d||{})});
 async function act(p,d){await post(p,d);show()}
 async function login(){await post('/login',{u:$('u').value.trim(),p:$('p').value});show()}
-function go(n){for(const x of document.querySelectorAll('section'))x.hidden=x.id!==n;$('menu').hidden=true;$('sheet').hidden=true;
-for(const b of $('menu').children)b.className=b.dataset.n===n?'on':''}
-for(const [n,i] of [['Terminal','>_'],['Files','📁'],['Startup','⚙'],['Account','👤'],['Logout','↪']]){const b=document.createElement('button');b.dataset.n=n;b.textContent=i+'   '+n;b.onclick=()=>n==='Logout'?post('/logout').then(()=>location.reload()):go(n);$('menu').append(b)}
-go('Terminal');
+function go(n){for(const x of document.querySelectorAll('section'))x.hidden=x.id!==n;$('sheet').hidden=true;
+for(const b of document.querySelector('nav').children)b.className=b.dataset.n===(n==='Edit'?'Files':n)?'on':''}
+function more(){const s=$('sheet');if(!s.hidden){s.hidden=true;return}
+const out=document.createElement('button'),help=document.createElement('button'),close=document.createElement('button');
+help.textContent='Contact owner';help.onclick=()=>window.open('${OWNER_LINK}','_blank','noopener');
+out.textContent='Logout';out.onclick=()=>post('/logout').then(()=>location.reload());
+close.textContent='Cancel';close.onclick=()=>s.hidden=true;s.replaceChildren(help,out,close);s.hidden=false}
+for(const [n,i] of [['Console','<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],['Files','<path d="M3 6h6l2 2h10v11H3z"/>'],['Startup','<circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'],['Account','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>'],['More','<path d="M4 6h16M4 12h16M4 18h16"/>']]){const b=document.createElement('button');b.dataset.n=n;b.innerHTML='<svg viewBox="0 0 24 24">'+i+'</svg>'+n;b.onclick=()=>n==='More'?more():go(n);document.querySelector('nav').append(b)}
+go('Console');
+function stats(list){$('stats').replaceChildren(...list.map(([k,note,v,hot])=>{const d=document.createElement('div'),a=document.createElement('span'),r=document.createElement('span'),b=document.createElement('b');if(hot)a.className='k';a.textContent=k;r.textContent=note;b.textContent=v;r.append(b);d.append(a,r);return d}))}
+const mib=n=>(n/1048576).toFixed(2)+' MiB';
 function cards(id,list){$(id).replaceChildren(...list.map(([k,v])=>{const d=document.createElement('div'),b=document.createElement('b');d.className='card';d.textContent=k;b.textContent=v;d.append(b);return d}))}
 async function show(){const s=await (await fetch('/state')).json();if(!s)return;
-$('login').hidden=true;$('app').hidden=false;$('dot').textContent=s.running?'🟢':'🔴';
+$('login').hidden=true;$('app').hidden=false;$('dot').textContent=s.running?'● Online':'● Offline';$('dot').className=s.running?'on':'';
+$('who').textContent=s.name+' • Node.js '+s.node;
 const u=s.up,l=$('log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<40;if(l.textContent!==s.log){l.textContent=s.log;if(end)l.scrollTop=l.scrollHeight}
-cards('stats',[['Address',location.host],['Uptime',s.running?Math.floor(u/3600)+'h '+Math.floor(u/60)%60+'m '+u%60+'s':'Offline'],['CPU Load',s.cpu+'%'],['Memory',s.mem+' / '+s.ram+' MiB'],['Disk',s.used+' MiB / '+s.gb+' GiB']]);
-cards('acc',[['Username',s.name],['Valid till',s.till],['Storage',s.gb+' GB'],['Node.js',s.node]]);
+stats([['CPU','of 100%',s.cpu+'%',1],['RAM',s.mem+' MB',Math.round(s.mem*100/s.ram)+'%',1],['Disk',s.used+' MB',Math.round(s.used*100/(s.gb*1024))+'%',1],['Uptime','',s.running?Math.floor(u/3600)+'h '+Math.floor(u/60)%60+'m '+u%60+'s':'Offline'],['Server Network In / Out','',mib(s.rx)+' / '+mib(s.tx)]]);
+cards('acc',[['Username',s.name],['Valid till',s.till],['Storage',s.gb+' GB'],['Node.js',s.node],['Address',location.host]]);
 if(document.activeElement!==$('ver'))$('ver').value=s.node;
 const k=JSON.stringify(s.files);if(k===last)return;last=k;all=s.files;draw()}
 const join=n=>cwd?cwd+'/'+n:n;
@@ -306,7 +328,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/state') {
       const out = await asUser(name, 'find', ['.', '-mindepth', '1', '(', '(', '-name', 'node_modules', '-o', '-name', '.npm', ')', '-prune', '-printf', '%y %P\\0', ')', '-o', '-printf', '%y %P\\0']);
       const files = out.toString().split('\0').filter(Boolean).map((x) => ({ d: x[0] === 'd', p: x.slice(2) })).sort((a, b) => a.p.localeCompare(b.p));
-      return send(200, JSON.stringify({ name, running: !!procs[name], up: procs[name] ? Math.floor((Date.now() - procs[name].at) / 1000) : 0, cpu: procs[name]?.cpu || 0, mem: procs[name]?.mem || 0, ram: MAX_RAM_MB, log: logs[name] || '', files, node: users[name].node, till: day(users[name].exp), used: await usedMB(name), gb: gbOf(name) }), 'application/json');
+      return send(200, JSON.stringify({ name, running: !!procs[name], up: procs[name] ? Math.floor((Date.now() - procs[name].at) / 1000) : 0, cpu: procs[name]?.cpu || 0, mem: procs[name]?.mem || 0, ram: MAX_RAM_MB, log: logs[name] || '', files, node: users[name].node, till: day(users[name].exp), used: await usedMB(name), gb: gbOf(name), ...network() }), 'application/json');
     }
     const f = url.searchParams.get('f') || '';
     if (req.method === 'POST') {
@@ -389,14 +411,15 @@ async function loadLogo() {
   LOGO = r.result.photo.at(-1).file_id;
   fs.writeFileSync(LOGO_ID, LOGO_HASH + ' ' + LOGO);
 }
-const fancy = (t) => '✦ ' + String(t).toUpperCase() + ' ✦';
+const SMALL = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ';
+const fancy = (t) => String(t).replace(/[A-Za-z]+/g, (w) => String.fromCodePoint(0x1d400 + w[0].toUpperCase().charCodeAt(0) - 65) + [...w.slice(1).toLowerCase()].map((c) => SMALL[c.charCodeAt(0) - 97]).join(''));
 async function ui(chat_id, title, { text = '', table = [], rows = [], fresh = false, photo = LOGO } = {}) {
   const blocks = [...(photo ? [{ type: 'photo', photo: { type: 'photo', media: photo } }] : []), { type: 'heading', size: 3, text: fancy(title) }];
   if (text) blocks.push({ type: 'paragraph', text });
   if (table.length) blocks.push({ type: 'table', is_bordered: true, is_striped: true,
     cells: table.map((r) => r.map((c) => ({ text: String(c), align: 'left', valign: 'middle' }))) });
   for (const buttons of rows) blocks.push({ type: 'buttons', align: 'center', buttons });
-  blocks.push({ type: 'paragraph', text: '━━━━━━━━━━━━\n⚡ Powered by ' + DEV });
+  blocks.push({ type: 'paragraph', text: 'Developer: ' + DEV });
   const rich_message = { blocks };
   const fail = (e) => ({ ok: false, description: e.message });
   if (!fresh && screen[chat_id]) {
@@ -428,16 +451,17 @@ function consume(id, mode, gb) {
 }
 const inviteLink = (id) => `https://t.me/${botName}?start=ref${id}`;
 
-const menu = (chat, id, first = '') => ui(chat, '👑 RAHI PANEL', {
-  text: `Welcome, ${first || 'Boss'}!\nPowerful Bot Control Panel`,
-  table: [['💎 Points', id === OWNER ? '∞' : `${points(id)}`], ['🗄 Servers', `${panelsOf(id).length} / ${MAX_PANELS}`], ['🏷 Plan', id === OWNER ? 'Owner' : panelsOf(id).map((n) => `${gbOf(n)} GB`).join(' + ') || '1-10 GB'], ['🟢 System', 'Online']],
-  rows: [[btn('🚀 Deploy New Server', 'create', 'success')],
-    [btn('🗄 My Servers', 'my', 'primary'), btn(`🎁 ${TRIAL_DAYS} Days Free`, 'free', 'success')],
-    [btn('💎 Wallet', 'balance', 'primary'), btn('🤝 Refer & Earn', 'invite', 'primary')],
-    [btn('👑 VIP', 'vip', 'primary'), btn('🌐 VPS', 'vps', 'primary'), btn('📦 ADP', 'adp', 'primary')],
-    [btn('🧾 History', 'history', 'primary'), btn('🎧 Support', 'support', 'primary')],
-    [btn('✨ More', 'more', 'primary')],
-    ...(id === OWNER ? [[btn('➕ Give Points', 'give', 'danger')]] : [])],
+const menu = (chat, id, first = '') => ui(chat, 'RAHI PANEL', {
+  text: `Hi ${first} 👋\nPick an option below`,
+  table: [['💰 Balance', id === OWNER ? 'Unlimited' : `${points(id)} pts`], ['🖥 Panels', `${panelsOf(id).length} / ${MAX_PANELS}`], ['👑 Plan', id === OWNER ? 'Owner (Free)' : panelsOf(id).map((n) => `${gbOf(n)} GB`).join(' + ') || '1-10 GB'], ['📡 Status', 'Online']],
+  rows: [[btn('🖥 Create Panel', 'create', 'success'), btn('My Panels', 'my', 'primary')],
+    [btn(`🎁 Free Trial (${TRIAL_DAYS} Days)`, 'free', 'success')],
+    ...(id === OWNER ? [[btn('➕ Give Points', 'give', 'success')]] : []),
+    [btn('Balance', 'balance', 'primary'), btn('👑 VIP', 'vip', 'primary')],
+    [btn('Invite & Earn', 'invite', 'primary')],
+    [btn('🖥 Buy VPS', 'vps', 'primary'), btn('Buy ADP', 'adp', 'primary')],
+    [btn('History', 'history', 'primary'), btn('🆘 Support', 'support', 'primary')],
+    [btn('More Features', 'more', 'primary')]],
 });
 
 const invite = (chat, id, text = '') => ui(chat, '🎁 Invite & Earn', {
@@ -451,7 +475,7 @@ function card(chat, name, pass) {
   const versions = VERSIONS.filter((v) => { try { return !!nodeBin(v); } catch { return false; } });
   const copy = [{ text: '👤 Copy Username', copy_text: { text: name } }];
   if (pass) copy.unshift({ text: '🔑 Copy Password', copy_text: { text: pass.slice(0, 256) } });
-  return ui(chat, '🎉 SERVER READY', {
+  return ui(chat, '✅ PANEL CREATED', {
     table: [['URL', PANEL_URL || '-'], ['Username', name], ...(pass ? [['Password', pass]] : []), ['Valid till', day(u.exp)],
       ['Storage', `${gbOf(name)} GB`], ['RAM', `${MAX_RAM_MB} MB`], ['Node.js', versions.join(', ')]],
     text: '⚠️ Copy your password now and never share it.',
@@ -462,13 +486,13 @@ function card(chat, name, pass) {
 const nav = [[btn('❌ Cancel', 'menu', 'danger')], back];
 const chooseType = (chat, id) => {
   if (panelsOf(id).length >= MAX_PANELS) return myPanel(chat, id);
-  return ui(chat, '🚀 DEPLOY SERVER', { text: 'Step 1: Choose your type', rows: [[btn('🟢 Node.js Server', 'node', 'primary')], ...nav] });
+  return ui(chat, '🖥 CREATE YOUR PANEL', { text: 'Step 1: Choose your type', rows: [[btn('🟢 NodeJS Panel', 'node', 'primary')], ...nav] });
 };
 const chooseSize = (chat, id, target = '') => {
   const buttons = Object.entries(PLANS).map(([gb, pts]) => btn(`${gb} GB · ${pts} pts`, 'gb' + gb + (target && ':' + target), 'primary'));
   const rows = [];
   for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
-  return ui(chat, '📦 CHOOSE STORAGE', {
+  return ui(chat, '🟢 NODEJS PANEL', {
     text: `Step 2: Choose size\n${id === OWNER ? 'Free for owner' : `Your balance: ${points(id)} pts`}`,
     rows: [...rows, [btn('❌ Cancel', 'menu', 'danger'), btn('⬅️ Back', target ? 'my' : 'create')]],
   });
