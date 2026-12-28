@@ -10,7 +10,7 @@ const ENV_FILE = path.join(__dirname, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const TOKEN = process.env.BOT_TOKEN;
-const OWNER = '7017159368';
+const OWNER = process.env.OWNER_ID || '7017159368';
 const DEV = '—͞𝐑ꫝ֟፝ʜɪㅤᏴꫝ֟፝ʙ𝚈';
 const OWNER_LINK = 'https://t.me/Rahi_106';
 const PANEL_URL = process.env.PANEL_URL || '';
@@ -170,45 +170,43 @@ const sessions = new Map();
 const fails = new Map();
 const PAGE = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>RAHI PANEL</title><link rel=icon href=/logo.jpg><style>
-:root{color-scheme:dark;--r:#fa4244;--c:#151110}*{box-sizing:border-box}[hidden]{display:none!important}
-body{font-family:system-ui,sans-serif;background:#000;color:#fff;margin:0;padding:12px 12px 100px}
-input,button,select,textarea{font:inherit;color:#fff;background:var(--c);border:1px solid #3a2424;border-radius:14px;padding:11px;margin:3px 0}
-button{color:var(--r);font-weight:600}textarea{width:100%;height:50vh;font-family:monospace}
-.ctl{display:flex;gap:12px;margin-bottom:12px}.ctl button{flex:1;height:58px;border:0;border-radius:30px;font-size:24px;color:#fff}
-pre{background:var(--c);margin:0;height:52vh;overflow:auto;white-space:pre-wrap;word-break:break-all;padding:8px;font-size:13px;border-radius:14px 14px 0 0}
-#cmd{width:100%;margin:0 0 12px;border-radius:0 0 14px 14px;font-family:monospace}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:var(--c);border-radius:14px;padding:14px;color:#aaa;font-size:14px}.card b{display:block;color:#fff;font-size:21px;word-break:break-all}
-#files div{display:flex;gap:12px;background:var(--c);border-radius:12px;padding:13px;margin:6px 0;word-break:break-all}#files input{width:20px;height:20px;margin:0;accent-color:var(--r)}
-#menu{position:fixed;top:0;bottom:0;left:0;width:72%;max-width:300px;background:#000;border-right:1px solid #3a2424;overflow:auto;padding:12px;z-index:2}
-#menu button{display:block;width:100%;text-align:left;padding:18px;margin:0 0 9px;border:0}#menu button.on{background:var(--r);color:#fff}
-nav{position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:36px}nav button{width:66px;height:58px;border-radius:30px;font-size:22px}
-.wide{width:100%;border:0;border-radius:30px;padding:17px;margin:0 0 10px}.red{background:var(--r);color:#fff;flex:1;border:0;border-radius:30px;padding:17px}
-h2{margin:0 0 12px;font-weight:900;color:#fff}#files div{align-items:center;color:#ffd9d9}#files span{flex:1}#files button{margin:0;padding:0 8px;border:0;background:none}
-#sheet{position:fixed;left:12px;right:12px;bottom:90px;z-index:3;background:#241a19;border-radius:18px;padding:12px}#sheet button,#bar button{width:100%}
-#bar{position:fixed;left:12px;right:12px;bottom:84px;display:flex;gap:10px}#bar button{background:var(--r);color:#fff}
-#login{max-width:420px;margin:0 auto;padding:18vh 20px 0;text-align:center}#login h1{font-size:30px;margin:0 0 36px}
-#login label{display:block;text-align:left;color:#777;font-size:14px;margin-bottom:22px}#login input{display:block;width:100%;background:#fff;color:#000;border:3px solid #ccd3da;border-radius:6px;margin-top:6px;font-size:18px}
-#login button{width:100%;background:#3b82f6;color:#fff;border:0;border-radius:40px;padding:19px}#login a,#login footer{display:block;color:#777;text-decoration:none;margin-top:26px;font-size:14px}
+:root{color-scheme:dark;--g:#f5c451;--c:#22d3ee;--card:#0f1a2e;--line:#22d3ee2e}*{box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:system-ui,sans-serif;color:#e8f1ff;margin:0;padding:14px 14px 110px;min-height:100vh;background:radial-gradient(90% 45% at 100% 0,#0e4a5c,#0000),radial-gradient(90% 45% at 0 100%,#4a3608,#0000),#060b16;background-attachment:fixed}
+#app,#login{max-width:720px;margin:0 auto}
+input,button,select,textarea{font:inherit;color:#e8f1ff;background:#0a1324;border:1px solid var(--line);border-radius:10px;padding:12px;margin:3px 0}
+button{cursor:pointer;font-weight:700;background:var(--card);color:var(--c)}button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--c)}
+h1,h2{letter-spacing:4px;color:var(--g)}h2{font-size:18px;display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.hero{width:min(220px,60vw);border-radius:28px;border:2px solid var(--g);box-shadow:0 0 45px #f5c45155}.mini{width:40px;height:40px;border-radius:10px}
+#login{max-width:400px;text-align:center;padding-top:3vh}#login label{display:block;text-align:left;font-size:12px;letter-spacing:2px;color:#8ba3c7;margin-bottom:14px}#login input{width:100%}
+#login a,#login footer{display:block;color:#8ba3c7;text-decoration:none;margin-top:18px;font-size:13px}
+.wide,.red,#login button,#bar button{width:100%;border:0;background:linear-gradient(90deg,var(--g),#ffde8a);color:#1a1200;padding:15px}
+.red{flex:1}.ctl{display:flex;gap:10px;margin-bottom:12px}.ctl button{flex:1}
+.go{color:#4ade80}.re{color:var(--g)}.st{color:#fb7185}
+pre{background:#02060e;color:#9df5ff;border:1px solid var(--line);border-radius:12px 12px 0 0;margin:0;height:50vh;overflow:auto;white-space:pre-wrap;word-break:break-all;padding:12px;font-size:13px}
+#cmd{width:100%;margin:0 0 12px;border-radius:0 0 12px 12px;font-family:monospace}textarea{width:100%;height:52vh;font-family:monospace}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--card);border-left:3px solid var(--g);border-radius:10px;padding:13px;font-size:12px;color:#8ba3c7}.card b{display:block;font-size:18px;color:#fff;word-break:break-all}
+#files>div{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px;margin:7px 0;word-break:break-all}#files span{flex:1}#files input{width:20px;height:20px;accent-color:var(--g)}#files button{border:0;background:none;padding:0 6px;margin:0}
+#menu,#sheet{position:fixed;left:14px;right:14px;bottom:92px;z-index:3;background:#0b1528;border:1px solid var(--g);border-radius:18px;padding:12px}#menu button,#sheet button{display:block;width:100%;margin:5px 0}#menu button.on{background:var(--c);color:#02121a}
+#bar{position:fixed;left:14px;right:14px;bottom:92px;display:flex;gap:10px}
+nav{position:fixed;left:10px;right:10px;bottom:14px;display:flex;gap:4px;max-width:500px;margin:0 auto;background:#0b1528ee;border:1px solid var(--line);border-radius:20px;padding:6px;z-index:4}nav button{flex:1;border:0;background:none;font-size:12px;margin:0;padding:8px 2px}
+.dev{text-align:center;color:#8ba3c7;font-size:12px;margin-top:22px}
 
-:root{--r:#c026ff;--c:#160d22}
-body{background:radial-gradient(120% 60% at 50% 0,#35085c,#000 70%) fixed #000;min-height:100vh}
-.hero{width:min(260px,70vw);border-radius:50%;box-shadow:0 0 40px #c026ff99,0 14px 24px #000}
-.mini{width:44px;height:44px;border-radius:50%;vertical-align:middle;margin-right:10px;box-shadow:0 0 14px #c026ff}
-h1,h2{font-weight:900;font-style:italic;letter-spacing:2px;text-shadow:0 1px 0 #d9d9e3,0 2px 0 #a21caf,0 3px 0 #86198f,0 4px 0 #701a75,0 5px 0 #4a044e,0 10px 18px #c026ff}
-#login{padding-top:4vh}#login h1{margin:14px 0 24px}
-button,.ctl button,.wide,.red,#bar button,#login button,#menu button{border:1px solid #d86bff55;background-color:#2b1045;color:#f0c4ff;background-image:linear-gradient(#ffffff30,#0000 55%);box-shadow:inset 0 1px 0 #ffffff50,0 6px 0 #3b0764,0 10px 18px #000c;margin-bottom:10px;cursor:pointer}
-.red,#bar button,#menu button.on,#login button{background-color:#a21caf;color:#fff}
-button:active,.ctl button:active,#login button:active,#menu button:active{transform:translateY(5px);box-shadow:inset 0 2px 8px #0009,0 1px 0 #3b0764}
-.card,#files>div,#sheet,#menu{background:linear-gradient(145deg,#2a1540,#0f0818);border:1px solid #d86bff33;box-shadow:inset 0 1px 0 #ffffff22,0 6px 0 #05020a,0 12px 20px #000a}
-#files>div{margin:0 0 12px}#files button{border:0;box-shadow:none;background:none;margin:0}.grid{gap:16px 12px}
-input,select,textarea,pre{border-color:#4c1d70;box-shadow:inset 0 4px 10px #000c}
-nav button{margin:0}.dev{color:#c9a3e0;text-align:center;font-size:13px;margin-top:24px}
-button:focus-visible,input:focus-visible{outline:2px solid #e879f9;outline-offset:2px}
+h1,h2{font-weight:900;font-style:italic;text-shadow:0 1px 0 #d9a52e,0 2px 0 #b8871c,0 3px 0 #8f6710,0 4px 0 #664808,0 9px 16px #000}
+button{background-image:linear-gradient(#ffffff38,#0000 55%);box-shadow:inset 0 1px 0 #ffffff55,0 5px 0 #06303a,0 10px 18px #000b;margin-bottom:9px;transition:transform .08s}
+button:active{transform:translateY(5px);box-shadow:inset 0 3px 8px #0009}
+.wide,.red,#login button,#bar button{background:linear-gradient(#ffe7a3,#f5c451 50%,#d29a22);box-shadow:inset 0 2px 0 #fff8,0 6px 0 #7a560a,0 12px 20px #000b}
+h2,.card,#files>div,#menu,#sheet,nav{background-image:linear-gradient(145deg,#1d3052,#0a1120);box-shadow:inset 0 1px 0 #ffffff26,0 6px 0 #02050b,0 14px 24px #000a}
+#files>div{margin-bottom:13px}#files button,nav button{box-shadow:none;background:none;margin:0}
+input,select,textarea,pre{box-shadow:inset 0 4px 10px #000d}
+.hero{animation:tilt 5s ease-in-out infinite;box-shadow:0 10px 0 #7a560a,0 24px 40px #000,0 0 45px #f5c45166}
+@keyframes tilt{0%,100%{transform:perspective(600px) rotateY(-14deg) rotateX(5deg)}50%{transform:perspective(600px) rotateY(14deg) rotateX(-3deg)}}
+@media (prefers-reduced-motion:reduce){.hero{animation:none}}
 </style>
-<div id=login><img class=hero src=/logo.jpg alt="Rahi Panel logo"><h1>RAHI PANEL</h1><label>USERNAME<input id=u autocapitalize=none autocomplete=username></label><label>PASSWORD<input id=p type=password autocomplete=current-password onkeydown="if(event.key=='Enter')login()"></label><button onclick=login()>Login</button><a href="${OWNER_LINK}" target=_blank rel=noopener>FORGOT PASSWORD?</a><footer>Developer: ${DEV}</footer></div>
+<div id=login><img class=hero src=/logo.jpg alt="Rahi Panel logo"><h1>RAHI PANEL</h1><p>👑 Powerful Bot Control Panel</p><label>USERNAME<input id=u autocapitalize=none autocomplete=username></label><label>PASSWORD<input id=p type=password autocomplete=current-password onkeydown="if(event.key=='Enter')login()"></label><button onclick=login()>🔐 SIGN IN</button><a href="${OWNER_LINK}" target=_blank rel=noopener>FORGOT PASSWORD?</a><footer>Developer: ${DEV}</footer></div>
 <div id=app hidden>
 <h2><img class=mini src=/logo.jpg alt="">RAHI PANEL <small id=dot></small></h2><div id=menu hidden></div><div id=sheet hidden></div>
-<section id=Terminal><div class=ctl><button style="background:#4a1214" onclick=run()>▶</button><button style="background:#e6b10f" onclick=restart()>⟳</button><button style="background:var(--r)" onclick="act('/stop')">■</button></div>
+<section id=Terminal><div class=ctl><button class=go onclick=run()>▶ Start</button><button class=re onclick=restart()>⟳ Restart</button><button class=st onclick="act('/stop')">■ Stop</button></div>
 <pre id=log></pre><input id=cmd placeholder="» Type a command..." onkeydown="if(event.key=='Enter')send()">
 <div class=grid id=stats></div></section>
 <section id=Files hidden><button class=wide onclick=mk()>Create Directory</button>
@@ -219,7 +217,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #e879f9;outline-offse
 <section id=Startup hidden><p>Node.js version</p><select id=ver onchange=setVer()><option>24<option>23<option>22<option>20</select><p>Main file</p><input id=main placeholder=index.js></section>
 <section id=Account hidden><div class=grid id=acc></div></section>
 <footer class=dev>Developer: ${DEV}</footer>
-<nav><button onclick="go('Terminal')">⌂</button><button onclick="go('Account')">👤</button><button onclick="$('menu').hidden=!$('menu').hidden">☰</button></nav></div>
+<nav><button onclick="go('Terminal')">🖥<br>Console</button><button onclick="go('Files')">📁<br>Files</button><button onclick="go('Startup')">⚙️<br>Startup</button><button onclick="go('Account')">👤<br>Account</button><button onclick="$('menu').hidden=!$('menu').hidden">☰<br>More</button></nav></div>
 <script>
 const $=id=>document.getElementById(id);const sel=new Set();let last='',cwd='',all=[];
 async function api(p,opt={}){const r=await fetch(p,{...opt,headers:{'x-panel':'1'}});const t=await r.text();if(!r.ok){alert(t);throw new Error(t)}return t}
@@ -391,15 +389,14 @@ async function loadLogo() {
   LOGO = r.result.photo.at(-1).file_id;
   fs.writeFileSync(LOGO_ID, LOGO_HASH + ' ' + LOGO);
 }
-const SMALL = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ';
-const fancy = (t) => String(t).replace(/[A-Za-z]+/g, (w) => String.fromCodePoint(0x1d400 + w[0].toUpperCase().charCodeAt(0) - 65) + [...w.slice(1).toLowerCase()].map((c) => SMALL[c.charCodeAt(0) - 97]).join(''));
+const fancy = (t) => '✦ ' + String(t).toUpperCase() + ' ✦';
 async function ui(chat_id, title, { text = '', table = [], rows = [], fresh = false, photo = LOGO } = {}) {
   const blocks = [...(photo ? [{ type: 'photo', photo: { type: 'photo', media: photo } }] : []), { type: 'heading', size: 3, text: fancy(title) }];
   if (text) blocks.push({ type: 'paragraph', text });
   if (table.length) blocks.push({ type: 'table', is_bordered: true, is_striped: true,
     cells: table.map((r) => r.map((c) => ({ text: String(c), align: 'left', valign: 'middle' }))) });
   for (const buttons of rows) blocks.push({ type: 'buttons', align: 'center', buttons });
-  blocks.push({ type: 'paragraph', text: 'Developer: ' + DEV });
+  blocks.push({ type: 'paragraph', text: '━━━━━━━━━━━━\n⚡ Powered by ' + DEV });
   const rich_message = { blocks };
   const fail = (e) => ({ ok: false, description: e.message });
   if (!fresh && screen[chat_id]) {
@@ -431,17 +428,16 @@ function consume(id, mode, gb) {
 }
 const inviteLink = (id) => `https://t.me/${botName}?start=ref${id}`;
 
-const menu = (chat, id, first = '') => ui(chat, 'RAHI PANEL', {
-  text: `Hi ${first} 👋\nPick an option below`,
-  table: [['💰 Balance', id === OWNER ? 'Unlimited' : `${points(id)} pts`], ['🖥 Panels', `${panelsOf(id).length} / ${MAX_PANELS}`], ['👑 Plan', id === OWNER ? 'Owner (Free)' : panelsOf(id).map((n) => `${gbOf(n)} GB`).join(' + ') || '1-10 GB'], ['📡 Status', 'Online']],
-  rows: [[btn('🖥 Create Panel', 'create', 'success'), btn('My Panels', 'my', 'primary')],
-    [btn(`🎁 Free Trial (${TRIAL_DAYS} Days)`, 'free', 'success')],
-    ...(id === OWNER ? [[btn('➕ Give Points', 'give', 'success')]] : []),
-    [btn('Balance', 'balance', 'primary'), btn('👑 VIP', 'vip', 'primary')],
-    [btn('Invite & Earn', 'invite', 'primary')],
-    [btn('🖥 Buy VPS', 'vps', 'primary'), btn('Buy ADP', 'adp', 'primary')],
-    [btn('History', 'history', 'primary'), btn('🆘 Support', 'support', 'primary')],
-    [btn('More Features', 'more', 'primary')]],
+const menu = (chat, id, first = '') => ui(chat, '👑 RAHI PANEL', {
+  text: `Welcome, ${first || 'Boss'}!\nPowerful Bot Control Panel`,
+  table: [['💎 Points', id === OWNER ? '∞' : `${points(id)}`], ['🗄 Servers', `${panelsOf(id).length} / ${MAX_PANELS}`], ['🏷 Plan', id === OWNER ? 'Owner' : panelsOf(id).map((n) => `${gbOf(n)} GB`).join(' + ') || '1-10 GB'], ['🟢 System', 'Online']],
+  rows: [[btn('🚀 Deploy New Server', 'create', 'success')],
+    [btn('🗄 My Servers', 'my', 'primary'), btn(`🎁 ${TRIAL_DAYS} Days Free`, 'free', 'success')],
+    [btn('💎 Wallet', 'balance', 'primary'), btn('🤝 Refer & Earn', 'invite', 'primary')],
+    [btn('👑 VIP', 'vip', 'primary'), btn('🌐 VPS', 'vps', 'primary'), btn('📦 ADP', 'adp', 'primary')],
+    [btn('🧾 History', 'history', 'primary'), btn('🎧 Support', 'support', 'primary')],
+    [btn('✨ More', 'more', 'primary')],
+    ...(id === OWNER ? [[btn('➕ Give Points', 'give', 'danger')]] : [])],
 });
 
 const invite = (chat, id, text = '') => ui(chat, '🎁 Invite & Earn', {
@@ -455,7 +451,7 @@ function card(chat, name, pass) {
   const versions = VERSIONS.filter((v) => { try { return !!nodeBin(v); } catch { return false; } });
   const copy = [{ text: '👤 Copy Username', copy_text: { text: name } }];
   if (pass) copy.unshift({ text: '🔑 Copy Password', copy_text: { text: pass.slice(0, 256) } });
-  return ui(chat, '✅ PANEL CREATED', {
+  return ui(chat, '🎉 SERVER READY', {
     table: [['URL', PANEL_URL || '-'], ['Username', name], ...(pass ? [['Password', pass]] : []), ['Valid till', day(u.exp)],
       ['Storage', `${gbOf(name)} GB`], ['RAM', `${MAX_RAM_MB} MB`], ['Node.js', versions.join(', ')]],
     text: '⚠️ Copy your password now and never share it.',
@@ -466,13 +462,13 @@ function card(chat, name, pass) {
 const nav = [[btn('❌ Cancel', 'menu', 'danger')], back];
 const chooseType = (chat, id) => {
   if (panelsOf(id).length >= MAX_PANELS) return myPanel(chat, id);
-  return ui(chat, '🖥 CREATE YOUR PANEL', { text: 'Step 1: Choose your type', rows: [[btn('🟢 NodeJS Panel', 'node', 'primary')], ...nav] });
+  return ui(chat, '🚀 DEPLOY SERVER', { text: 'Step 1: Choose your type', rows: [[btn('🟢 Node.js Server', 'node', 'primary')], ...nav] });
 };
 const chooseSize = (chat, id, target = '') => {
   const buttons = Object.entries(PLANS).map(([gb, pts]) => btn(`${gb} GB · ${pts} pts`, 'gb' + gb + (target && ':' + target), 'primary'));
   const rows = [];
   for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
-  return ui(chat, '🟢 NODEJS PANEL', {
+  return ui(chat, '📦 CHOOSE STORAGE', {
     text: `Step 2: Choose size\n${id === OWNER ? 'Free for owner' : `Your balance: ${points(id)} pts`}`,
     rows: [...rows, [btn('❌ Cancel', 'menu', 'danger'), btn('⬅️ Back', target ? 'my' : 'create')]],
   });
