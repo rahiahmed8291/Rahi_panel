@@ -375,7 +375,10 @@ const back = [btn('⬅️ Back', 'menu')];
 // one screen per chat: it is edited in place, every send and edit is a rich message
 const screen = {};
 const LOGO_FILE = path.join(__dirname, 'logo.jpg'), LOGO_ID = path.join(DATA, 'logo.id');
-let LOGO = fs.existsSync(LOGO_ID) ? fs.readFileSync(LOGO_ID, 'utf8').trim() : '';
+// the saved file_id is only reused while logo.jpg is unchanged, so replacing the picture uploads it again
+const LOGO_HASH = fs.existsSync(LOGO_FILE) ? require('crypto').createHash('sha1').update(fs.readFileSync(LOGO_FILE)).digest('hex') : '';
+const [savedHash, savedId] = fs.existsSync(LOGO_ID) ? fs.readFileSync(LOGO_ID, 'utf8').trim().split(' ') : [];
+let LOGO = savedHash === LOGO_HASH ? savedId || '' : '';
 // upload the logo to the owner once, then reuse Telegram's file_id (the owner must have pressed /start)
 async function loadLogo() {
   if (LOGO || !fs.existsSync(LOGO_FILE)) return;
@@ -386,7 +389,7 @@ async function loadLogo() {
   const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, { method: 'POST', body: form })).json();
   if (!r.ok) return console.error('logo:', r.description);
   LOGO = r.result.photo.at(-1).file_id;
-  fs.writeFileSync(LOGO_ID, LOGO);
+  fs.writeFileSync(LOGO_ID, LOGO_HASH + ' ' + LOGO);
 }
 const SMALL = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ';
 const fancy = (t) => String(t).replace(/[A-Za-z]+/g, (w) => String.fromCodePoint(0x1d400 + w[0].toUpperCase().charCodeAt(0) - 65) + [...w.slice(1).toLowerCase()].map((c) => SMALL[c.charCodeAt(0) - 97]).join(''));
